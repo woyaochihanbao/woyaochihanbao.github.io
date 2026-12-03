@@ -36,7 +36,7 @@ module.exports = {
   // ── 联系方式（href 留空则自动隐藏）──────────────────────
   email: '', // 留空则自动隐藏整个「聊两句」区块
   links: [
-    { label: 'GitHub', href: 'https://github.com/Chris-Teng' },
+    { label: 'GitHub', href: 'https://github.com/woyaochihanbao' },
     { label: '小红书', href: '' },
     { label: 'B 站', href: '' },
   ],
