@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{title}}</title>
+<meta name="description" content="{{intro}}">
+<meta name="author" content="{{name}}">
+<meta name="theme-color" content="#08090A">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{intro}}">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./assets/styles.css">
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+
+<!-- 全屏动态地形背景 -->
+<canvas id="terrain" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<a class="skip" href="#works">跳到内容</a>
+
+<header class="top" id="top">
+  <a class="brand" href="#top" aria-label="{{name}} 首页">
+    <span class="brand__mark" aria-hidden="true">{{mark}}</span>
+    <span class="brand__name">{{name}}</span>
+  </a>
+  <nav class="nav" aria-label="主导航">
+    <a href="#works"><span class="nav__n">01</span>做点东西</a>
+    <a href="#notes"><span class="nav__n">02</span>所思所想</a>
+    <a href="#about"><span class="nav__n">03</span>关于</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ══════════ 首屏 ══════════ -->
+  <section class="hero">
+    <div class="hero__ghost" aria-hidden="true">{{ghost}}</div>
+
+    <p class="hero__kicker">
+      <span class="live" aria-hidden="true"></span>
+      <span>{{name}} — 个人站点</span>
+    </p>
+
+    <h1 class="hero__title">{{headline}}</h1>
+
+    <div class="hero__side">
+      <p class="hero__intro">{{intro}}</p>
+      <a class="scrollcue" href="#works">
+        <span>往下看</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m0 0-6-6m6 6 6-6"/></svg>
+      </a>
+    </div>
+
+    <div class="hero__meta">
+      {{meta}}
+    </div>
+  </section>
+
+  <!-- ══════════ 项目 ══════════ -->
+  <section class="sec works" id="works">
+    <div class="sec__head">
+      <span class="sec__num">01</span>
+      <h2 class="sec__title">做点东西</h2>
+      <span class="sec__en">SELECTED WORKS</span>
+      <span class="sec__rule" aria-hidden="true"></span>
+      <span class="sec__count">{{count}}</span>
+    </div>
+    <div class="works__list">{{projects}}
+    </div>
+  </section>
+
+  <!-- ══════════ 技术 ══════════ -->
+  <section class="stack" id="stack" aria-label="技术栈">
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track">{{marquee}}</div>
+    </div>
+    <div class="stack__groups">{{skills}}
+    </div>
+  </section>
+
+  <!-- ══════════ 随笔 ══════════ -->
+  <section class="sec notes" id="notes">
+    <div class="sec__head">
+      <span class="sec__num">02</span>
+      <h2 class="sec__title">所思所想</h2>
+      <span class="sec__en">NOTES &amp; DRAFTS</span>
+      <span class="sec__rule" aria-hidden="true"></span>
+      <span class="sec__count">{{notecount}}</span>
+    </div>
+    <p class="notes__hint">不一定成体系，先写下来再说。</p>
+    <div class="notes__list" id="notesList">{{notes}}
+    </div>
+    {{blogmore}}
+  </section>
+
+  <!-- ══════════ 关于 ══════════ -->
+  <section class="sec about" id="about">
+    <div class="sec__head">
+      <span class="sec__num">03</span>
+      <h2 class="sec__title">关于</h2>
+      <span class="sec__en">ABOUT</span>
+      <span class="sec__rule" aria-hidden="true"></span>
+    </div>
+    <div class="about__grid">
+      <div class="about__text">{{about}}
+      </div>
+      <aside class="about__aside">
+        <p class="about__label">最近在忙</p>
+        <p class="about__now">{{now}}</p>
+        <div class="about__links">{{links}}
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ══════════ 联系 ══════════ -->
+  <section class="contact{{contactclass}}">
+    <a class="contact__link" href="mailto:{{email}}">
+      <span class="contact__small">有想法？</span>
+      <span class="contact__big">聊两句<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 38 38 10M38 10H16m22 0v22"/></svg></span>
+      <span class="contact__mail">{{email}}</span>
+    </a>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <span>{{footer}}</span>
+  <span class="foot__right">{{icp}}<span>© {{year}} {{name}}</span></span>
+</footer>
+
+<script>window.BLOG = {{feedconfig}};</script>
+<script src="./assets/blog.js" defer></script>
+<script src="./assets/terrain.js" defer></script>
+<script src="./assets/main.js" defer></script>
+</body>
+</html>

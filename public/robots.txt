@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# 部署后把域名换成你自己的
+# Sitemap: https://example.com/sitemap.xml

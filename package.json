@@ -1,0 +1,15 @@
+{
+  "name": "nova-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "个人主页 —— 一份产物，三处部署（GitHub Pages / Cloudflare Pages / EdgeOne Makers）",
+  "scripts": {
+    "build": "node build.js",
+    "dev": "node build.js && node dev.js",
+    "deploy:cf": "npm run build && npx wrangler pages deploy dist --project-name=nova-site",
+    "deploy:eo": "npm run build && npx edgeone pages deploy dist -n nova-site"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,15 @@
+# Cloudflare Pages / Workers 静态站点配置
+# 面板连仓库时，填：构建命令 npm run build，输出目录 dist
+# 命令行部署则：npx wrangler pages deploy dist
+
+name = "nova-site"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-01-01"
+
+# 如果以后要用 Cloudflare Workers 托管（官方现在更推荐这条路），
+# 把上面 pages_build_output_dir 换成下面的 assets 配置：
+#
+# [assets]
+# directory = "./dist"
+#
+# 然后：npx wrangler deploy
