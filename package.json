@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.js",
     "dev": "node build.js && node dev.js",
-    "deploy:cf": "npm run build && npx wrangler pages deploy dist --project-name=nova-site",
+    "deploy:cf": "npm run build && npx wrangler deploy",
     "deploy:eo": "npm run build && npx edgeone pages deploy dist -n nova-site"
   },
   "engines": {

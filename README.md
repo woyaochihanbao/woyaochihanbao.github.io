@@ -80,38 +80,47 @@ git push -u origin main
 > 想用 `账号.github.io` 根域名，把仓库名命名为 `<账号>.github.io`。
 > 本项目全部用相对路径，挂在子路径下也能正常工作。
 
-### 第三步：Cloudflare Pages
+### 第三步：Cloudflare（Workers 静态资源站）
 
-控制台 → **Workers & Pages → Create application → Pages → Connect to Git**，选同一个仓库。
+> **注意**：本项目用的是 **Workers + 静态资源**，不是 Pages 项目。
+> Cloudflare 现在把 Pages 的新建流程并进了 Workers，`wrangler.toml` 里也必须写成
+> `[assets] directory = "./dist"` 而不是 `pages_build_output_dir`，否则构建时
+> `wrangler deploy` 会报 `Missing entry-point`。
+
+控制台 → **Workers & Pages → Create → Workers → Connect to Git**，选同一个仓库。
 
 首次连接要授权 Cloudflare 读取你的 GitHub 账号，这是 OAuth 流程，只能在浏览器里点。
 
 | 字段 | 填什么 |
 |---|---|
-| Project name | `nova-site`（**必须与 `wrangler.toml` 里的 `name` 一致**，否则命令行部署会对不上） |
+| Worker name | `nova-site`（**必须与 `wrangler.toml` 里的 `name` 一致**） |
 | Production branch | `main` |
-| Framework preset | `None` |
 | Build command | `npm run build` |
-| Build output directory | `dist` |
-| Root directory | 留空 |
+| Deploy command | `npx wrangler deploy` ← **不要**写成 `wrangler pages deploy` |
+| Build output directory | 留空（输出目录已在 `wrangler.toml` 里声明） |
 
-再到 **Environment variables (advanced)** 加一条 `NODE_VERSION` = `22`，避免构建机默认版本将来漂移。
+再到 **Environment variables** 加一条 `NODE_VERSION` = `22`，避免构建机默认版本将来漂移。
 
-得到 `https://nova-site.pages.dev`。以后 push 到 `main` 自动重新部署。
+得到 `https://nova-site.<账号子域>.workers.dev`。以后 push 到 `main` 自动重新部署。
 
-> 本项目构建**零依赖**，构建机不需要装任何 npm 包，正常 30 秒内跑完。
-> 若报「Output directory "dist" not found」，检查是不是写成了 `./dist`——去掉前缀写成 `dist`。
-> 若报项目名与 wrangler 配置冲突，把 Project name 改成 `nova-site` 重来一次即可。
+**自定义域名**已写在 `wrangler.toml` 里，重新部署即生效，Cloudflare 会自动建 DNS 记录并签证书：
+
+```toml
+routes = [
+  { pattern = "websocket.qzz.io", custom_domain = true }
+]
+```
+
+> `routes` **必须写在 `[assets]` 之前**。TOML 的表段是向下生效的，写在后面会被归进
+> `assets` 表，wrangler 报 `Unexpected fields found in assets field: "routes"` 然后静默忽略。
 
 **备选：不走 Git 集成，纯命令行上传**
 
-不想授权 GitHub 的话，也可以手动推：
-
 ```bash
-npx wrangler pages deploy dist --project-name=nova-site
+CLOUDFLARE_API_TOKEN=xxx CLOUDFLARE_ACCOUNT_ID=xxx npx wrangler deploy
 ```
 
-首次会要求登录（浏览器 OAuth）或读 `CLOUDFLARE_API_TOKEN` 环境变量。缺点是每次改完都要手动跑一次。
+缺点是每次改完都要手动跑一次。本项目构建**零依赖**，不需要装任何 npm 包。
 
 > 部署后 `public/_headers` 里的安全头和缓存策略由 Cloudflare 自动生效，不需要额外配置。
 
@@ -128,9 +137,9 @@ npx wrangler pages deploy dist --project-name=nova-site
 
 ```
 git push
-   ├─→ GitHub Actions → <账号>.github.io/<仓库>
-   ├─→ Cloudflare     → nova-site.pages.dev
-   └─→ EdgeOne        → <项目>.edgeone.app
+   ├─→ GitHub Actions → gh.websocket.qzz.io（备用，也是 <账号>.github.io 的重定向目标）
+   ├─→ Cloudflare     → websocket.qzz.io（主站）+ nova-site.<账号>.workers.dev
+   └─→ EdgeOne        → <项目>.edgeone.app（预留）
 ```
 
 ---
@@ -139,13 +148,28 @@ git push
 
 **同一个域名，DNS 同一时刻只能指向一个地方。** 所以「三家同时配置」不是把一个域名同时指给三家，而是下面两种玩法之一。
 
+### 当前实际配置
+
+| 地址 | 指向 | 状态 |
+|---|---|---|
+| `websocket.qzz.io` | Cloudflare Workers（`custom_domain`） | 主站，橙色云代理，CF 自动签证书 |
+| `nova-site.0web.workers.dev` | Cloudflare Workers | 免费默认地址，备用 |
+| `gh.websocket.qzz.io` | GitHub Pages（CNAME → `woyaochihanbao.github.io`，**DNS only / 灰色云**） | 备用，主站挂了还能看 |
+| `woyaochihanbao.github.io` | GitHub Pages | 自动 301 到上面的 `gh.` 域名 |
+
+> **`gh.` 那条必须关代理（灰色云）。** 开着橙色云时 DNS 解析到的是 Cloudflare 的 IP，
+> GitHub 校验自定义域名时看不到 `github.io`，证书会一直卡在
+> `Domain's DNS record could not be retrieved`。这是 GitHub Pages 的硬限制，绕不过。
+>
+> Cloudflare 那边正好相反：`custom_domain` 必须开着代理，由 CF 托管证书。
+
 ### 玩法 A：子域名分流（简单，推荐先这样）
 
 | 域名 | 指向 | 用途 |
 |---|---|---|
-| `example.com` | EdgeOne | 主站，国内快 |
-| `cf.example.com` | Cloudflare | 海外镜像 |
-| `gh.example.com` | GitHub Pages | 兜底备份 |
+| `example.com` | Cloudflare | 主站 |
+| `gh.example.com` | GitHub Pages | 兜底备份（灰色云） |
+| `cn.example.com` | EdgeOne | 国内加速（需要备案） |
 
 三家都支持自定义域名 + 自动 HTTPS，在各自面板的「自定义域名」里添加，再回 DNS 服务商加一条 CNAME 即可。
 

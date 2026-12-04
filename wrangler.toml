@@ -1,15 +1,20 @@
-# Cloudflare Pages / Workers 静态站点配置
-# 面板连仓库时，填：构建命令 npm run build，输出目录 dist
-# 命令行部署则：npx wrangler pages deploy dist
+# Cloudflare Workers 静态资源站（纯静态，无 Worker 脚本）
+# 面板里填：构建命令 npm run build，部署命令 npx wrangler deploy
+# 命令行部署：npx wrangler deploy
 
 name = "nova-site"
-pages_build_output_dir = "dist"
 compatibility_date = "2026-01-01"
 
-# 如果以后要用 Cloudflare Workers 托管（官方现在更推荐这条路），
-# 把上面 pages_build_output_dir 换成下面的 assets 配置：
-#
-# [assets]
-# directory = "./dist"
-#
-# 然后：npx wrangler deploy
+# 保留 workers.dev 免费地址（nova-site.0web.workers.dev）作为备用入口
+workers_dev = true
+
+# 自定义域名：Cloudflare 会自动建 DNS 记录并签发证书，不用手动加 CNAME。
+# 以后换域名只改这里一行。注意：必须写在 [assets] 之前，否则会被归进 assets 表。
+routes = [
+  { pattern = "websocket.qzz.io", custom_domain = true }
+]
+
+# dist 作为静态资源目录，直接由 Workers 边缘节点分发。
+# 目录里的 _headers / _redirects 会被识别，缓存与安全响应头照旧生效。
+[assets]
+directory = "./dist"
