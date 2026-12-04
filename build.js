@@ -8,6 +8,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const ROOT = __dirname;
 const DIST = path.join(ROOT, 'dist');
@@ -28,6 +29,26 @@ if (fs.existsSync(DIST)) fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST, { recursive: true });
 copyDir(path.join(ROOT, 'src'), DIST);
 copyDir(path.join(ROOT, 'public'), DIST);
+
+// ── 主站资源内容指纹 ────────────────────────────────────
+// 给 css/js 文件名带上内容哈希：内容一变文件名就变，
+// 于是可以放心在 _headers 里给 /assets/* 设一年 immutable。
+// 不带哈希就上长缓存，改一行代码用户会一直看到旧版本。
+// 只处理 dist/assets 顶层——子项目（projects/）的引用由各自的构建产物决定，改名会打断它们。
+const ASSET_DIR = path.join(DIST, 'assets');
+const fingerprinted = {}; // 原名 → 带哈希的名字
+if (fs.existsSync(ASSET_DIR)) {
+  for (const f of fs.readdirSync(ASSET_DIR)) {
+    const ext = path.extname(f);
+    if (ext !== '.css' && ext !== '.js') continue;
+    const full = path.join(ASSET_DIR, f);
+    const buf = fs.readFileSync(full);
+    const h = crypto.createHash('sha256').update(buf).digest('hex').slice(0, 8);
+    const next = `${path.basename(f, ext)}.${h}${ext}`;
+    fs.renameSync(full, path.join(ASSET_DIR, next));
+    fingerprinted[f] = next;
+  }
+}
 
 // ── 项目卡片 ────────────────────────────────────────────
 const works = [];
@@ -126,6 +147,12 @@ const vars = {
 };
 
 let html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+
+// 把 HTML 里的引用换成带哈希的文件名
+Object.keys(fingerprinted).forEach((from) => {
+  html = html.split(`./assets/${from}`).join(`./assets/${fingerprinted[from]}`);
+});
+
 Object.keys(vars).forEach((k) => {
   html = html.split('{{' + k + '}}').join(vars[k] == null ? '' : String(vars[k]));
 });

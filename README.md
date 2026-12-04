@@ -258,3 +258,27 @@ nova-site/
 ```
 
 `public/_headers` 里的安全响应头和缓存策略，Cloudflare 与 EdgeOne 都会识别，GitHub Pages 会忽略。
+
+### 缓存策略
+
+构建时会给主站的 css/js 加上**内容哈希**（`styles.c1e638a9.css`），内容一变文件名就变。
+有了这层保证，这些文件才敢设一年 immutable；否则改一行代码用户会一直看到旧版。
+
+| 路径 | Cache-Control | 理由 |
+|---|---|---|
+| `/`、`/index.html` | `max-age=0, must-revalidate` | HTML 每次协商，改完立刻生效 |
+| `/assets/*` | `max-age=31536000, immutable` | 文件名带哈希，永不过期 |
+| `/projects/*` | `max-age=3600` | 子项目文件名没哈希，只能给中等缓存 |
+| 其它 | `max-age=0, must-revalidate` | Workers 默认值，安全兜底 |
+
+改 `_headers` 时有两个坑，实测踩过：
+
+1. **多条规则命中同一路径时，`Cache-Control` 是拼接而不是覆盖。** 拼成
+   `max-age=0, must-revalidate, max-age=31536000, immutable` 之后浏览器只认第一个，
+   长缓存完全失效。所以每条路径只能被**一条**规则设置 `Cache-Control`。
+2. **通配符只支持结尾单个 `*`。** `/projects/*/assets/fonts/*` 这种双星不报错，
+   但静默不匹配——你会以为字体吃了一年缓存，其实没有。
+
+想让子项目也吃 immutable，得先把它们的资源也做指纹（改 `build.js` 里复制项目的逻辑），
+否则改了子项目、浏览器还拿着旧文件，比不缓存更难排查。
+
