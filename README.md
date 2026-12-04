@@ -80,17 +80,40 @@ git push -u origin main
 > 想用 `账号.github.io` 根域名，把仓库名命名为 `<账号>.github.io`。
 > 本项目全部用相对路径，挂在子路径下也能正常工作。
 
-### 第三步：Cloudflare
+### 第三步：Cloudflare Pages
 
-控制台 → **Workers & Pages → Create → Pages → Connect to Git**，选同一个仓库：
+控制台 → **Workers & Pages → Create application → Pages → Connect to Git**，选同一个仓库。
 
-- Framework preset：**None**
-- Build command：`npm run build`
-- Build output directory：`dist`
+首次连接要授权 Cloudflare 读取你的 GitHub 账号，这是 OAuth 流程，只能在浏览器里点。
 
-得到 `https://nova-site.pages.dev`。以后 push 自动更新。
+| 字段 | 填什么 |
+|---|---|
+| Project name | `nova-site`（**必须与 `wrangler.toml` 里的 `name` 一致**，否则命令行部署会对不上） |
+| Production branch | `main` |
+| Framework preset | `None` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Root directory | 留空 |
 
-> 也可以用命令行：`npx wrangler pages deploy dist`（仓库里有 `wrangler.toml`）。
+再到 **Environment variables (advanced)** 加一条 `NODE_VERSION` = `22`，避免构建机默认版本将来漂移。
+
+得到 `https://nova-site.pages.dev`。以后 push 到 `main` 自动重新部署。
+
+> 本项目构建**零依赖**，构建机不需要装任何 npm 包，正常 30 秒内跑完。
+> 若报「Output directory "dist" not found」，检查是不是写成了 `./dist`——去掉前缀写成 `dist`。
+> 若报项目名与 wrangler 配置冲突，把 Project name 改成 `nova-site` 重来一次即可。
+
+**备选：不走 Git 集成，纯命令行上传**
+
+不想授权 GitHub 的话，也可以手动推：
+
+```bash
+npx wrangler pages deploy dist --project-name=nova-site
+```
+
+首次会要求登录（浏览器 OAuth）或读 `CLOUDFLARE_API_TOKEN` 环境变量。缺点是每次改完都要手动跑一次。
+
+> 部署后 `public/_headers` 里的安全头和缓存策略由 Cloudflare 自动生效，不需要额外配置。
 
 ### 第四步：EdgeOne Makers（国内访问用）
 
